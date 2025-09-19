@@ -131,17 +131,39 @@ class _MyHomePageState extends State<MyHomePage> {
         title: Text("Put anything here"),
       ),
       body: Center(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child:
+        Padding(padding: EdgeInsets.fromLTRB(100, 0, 100, 0),
+        child:
+        Column(
+          crossAxisAlignment:CrossAxisAlignment.start,
+
+         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: <Widget>[
 
-            ElevatedButton( child: Text("Button 1"), onPressed: () {  }),
-            ElevatedButton( child: Text("Button 2"), onPressed: () {  }),
-            ElevatedButton( child: Text("Button 3"), onPressed: () {  }),
-            ElevatedButton( child: Text("Button 4"), onPressed: () {  }),
-            ElevatedButton( child: Text("Button 5"), onPressed: () {  }),
 
-          ],
+            Text("One-pan skillet cookie", style: TextStyle(fontSize: 50.0, color: Colors.deepOrange ),),
+            Text("Ingredient list"),
+            Spacer(),
+            Row(mainAxisAlignment: MainAxisAlignment.start,
+              children: [Icon(Icons.ac_unit_sharp), Text("one stick of butter"),],),
+
+            Row(mainAxisAlignment: MainAxisAlignment.start,
+              children: [Icon(Icons.ac_unit_sharp), Text("sugar"),],),
+
+
+            Row(mainAxisAlignment: MainAxisAlignment.start,
+              children: [Icon(Icons.ac_unit_sharp), Text("flour"),],),
+
+
+            Row(mainAxisAlignment: MainAxisAlignment.start,
+              children: [Icon(Icons.ac_unit_sharp), Text("choicolate"),],),
+            Spacer(),
+            CircleAvatar(
+                backgroundImage: AssetImage('images/algonquin.jpg'),
+                radius:20
+            )
+       ])
+
         ),
       )
     );
