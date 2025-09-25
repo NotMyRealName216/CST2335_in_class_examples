@@ -1,176 +1,207 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false, //this hides the debug banner
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+    return const MaterialApp(
+      title: 'Layout Lab',
+      debugShowCheckedModeBanner: false,
+      home: RecipeBrowsePage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+class RecipeBrowsePage extends StatelessWidget {
+  const RecipeBrowsePage({super.key});
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-  var isChecked = false;
-  var myFontSize = 0.0;
-  late TextEditingController _controller; //late means promise to initialize it later
-
-  //you're visible
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(); //doing your promise to initialize
-  }
-
-  //you are being removed
-  @override
-  void dispose() {
-    super.dispose();
-    //free memory:
-    _controller.dispose();
-  }
-
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
+  static const double r = 50; // circle size
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-   // return Scaffold(   //for the whole page
-     //   bottomNavigationBar: BottomNavigationBar(
-       //     onTap: (itemIndex){
-         //     if(itemIndex == 0)
-           //   {
-                //you clicked "Camera"
-             // }
-             // if(itemIndex == 1)
-             // {
-                //you clicked "Phone"
-             // }
-           // },
-           // items: [
-            //  BottomNavigationBarItem( icon: Icon(Icons.camera), label: 'Camera'  ),
-             // BottomNavigationBarItem( icon: Icon(Icons.add_a_photo  ), label: 'Phone' ),
-           // ]),
-
-
-        drawer:Column(
-
-            children:[
-              Text("page 1", style: TextStyle(backgroundColor: Colors.white),),
-              Text("Page 2", style: TextStyle(backgroundColor: Colors.white),)
-            ]),
-
-        appBar: AppBar(
-          actions: [
-            OutlinedButton(onPressed: (){  }, child: Image.asset("images/algonquin.jpg")),
-            OutlinedButton(onPressed: (){  }, child: Text("Exit")) ],
-
-          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-          // Here we take the value from the MyHomePage object that was created by
-          // the App.build method, and use it to set our appbar title.
-          title: Text("Put anything here"),
-        ),
-        body: Center(
-          child:
-          Padding(padding: EdgeInsets.fromLTRB(100, 0, 100, 0),
-              child:
-              Column(
-                  crossAxisAlignment:CrossAxisAlignment.start,
-
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: <Widget>[
-
-
-                    Text("BROWSE CATEGORIES", style: TextStyle(fontSize: 50.0, color: Colors.deepOrange ),),
-                    Text("Ingredient list"),
-                    Spacer(),
-                    Row(mainAxisAlignment: MainAxisAlignment.start,
-                      children: [Icon(Icons.ac_unit_sharp), Text("one stick of butter"),],),
-
-                    Row(mainAxisAlignment: MainAxisAlignment.start,
-                      children: [Icon(Icons.ac_unit_sharp), Text("sugar"),],),
-
-
-                    Row(mainAxisAlignment: MainAxisAlignment.start,
-                      children: [Icon(Icons.ac_unit_sharp), Text("flour"),],),
-
-
-                    Row(mainAxisAlignment: MainAxisAlignment.start,
-                      children: [Icon(Icons.ac_unit_sharp), Text("choicolate"),],),
-                    Spacer(),
-                    CircleAvatar(
-                        backgroundImage: AssetImage('images/algonquin.jpg'),
-                        radius:20
-                    )
-                  ])
-
+    return Scaffold(
+      body: SafeArea(
+        child: Container(
+          // PAGE-WIDE GREEN BORDER
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(
+              color: Colors.green,
+              width: 4,
+            ),
           ),
-        )
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            // ==== EXACTLY 8 CHILDREN ====
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 1) Title (center)
+                _textRow(
+                  'BROWSE CATEGORIES',
+                  centered: true,
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2,
+                  ),
+                ),
+
+                // 2) Paragraph (left)
+                _textRow(
+                  "Not sure about exactly which recipe you're looking for? "
+                      "Do a search, or dive into our most popular categories.",
+                  centered: false,
+                  style: const TextStyle(fontSize: 14, height: 1.4, color: Colors.black87),
+                ),
+
+                // 3) By Meat (center)
+                _textRow(
+                  'BY MEAT',
+                  centered: true,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                ),
+
+                // 4) Meat images: text CENTER on image
+                _imageRowSpaceAround(children: const [
+                  CircleLabel(asset: 'images/beef.jpg', label: 'BEEF', style: OverlayStyle.center, radius: r),
+                  CircleLabel(asset: 'images/chicken.jpg', label: 'CHICKEN', style: OverlayStyle.center, radius: r),
+                  CircleLabel(asset: 'images/pork.jpg', label: 'PORK', style: OverlayStyle.center, radius: r),
+                  CircleLabel(asset: 'images/seafood.jpg', label: 'SEAFOOD', style: OverlayStyle.center, radius: r),
+                ]),
+
+                // 5) By Course (center)
+                _textRow(
+                  'BY COURSE',
+                  centered: true,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                ),
+
+                // 6) Course images: text BOTTOM on image
+                _imageRowSpaceAround(children: const [
+                  CircleLabel(asset: 'images/maindish.jpg', label: 'Main Dishes', style: OverlayStyle.bottom, radius: r),
+                  CircleLabel(asset: 'images/salad.jpg', label: 'Salad Recipes', style: OverlayStyle.bottom, radius: r),
+                  CircleLabel(asset: 'images/sidedish.jpg', label: 'Side Dishes', style: OverlayStyle.bottom, radius: r),
+                  CircleLabel(asset: 'images/crockpot.jpg', label: 'Crockpot', style: OverlayStyle.bottom, radius: r),
+                ]),
+
+                // 7) By Dessert (center)
+                _textRow(
+                  'BY DESSERT',
+                  centered: true,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                ),
+
+                // 8) Dessert images: text BOTTOM on image
+                _imageRowSpaceAround(children: const [
+                  CircleLabel(asset: 'images/icecream.jpg', label: 'Ice Cream', style: OverlayStyle.bottom, radius: r),
+                  CircleLabel(asset: 'images/brownies.jpg', label: 'Brownies', style: OverlayStyle.bottom, radius: r),
+                  CircleLabel(asset: 'images/pies.jpg', label: 'Pies', style: OverlayStyle.bottom, radius: r),
+                  CircleLabel(asset: 'images/cookies.jpg', label: 'Cookies', style: OverlayStyle.bottom, radius: r),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  void buttonClicked()
-  {
+  // ----- helpers -----
 
+  static Widget _textRow(String s, {required bool centered, TextStyle? style}) {
+    return Row(
+      mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
+      children: [
+        Flexible(
+          child: Text(
+            s,
+            textAlign: centered ? TextAlign.center : TextAlign.left,
+            style: style ?? const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static Widget _imageRowSpaceAround({required List<Widget> children}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      children: children,
+    );
+  }
+}
+
+enum OverlayStyle { center, bottom }
+
+class CircleLabel extends StatelessWidget {
+  const CircleLabel({
+    super.key,
+    required this.asset,
+    required this.label,
+    this.style = OverlayStyle.center,
+    this.radius = 50,
+  });
+
+  final String asset;
+  final String label;
+  final OverlayStyle style;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: radius * 2,
+      height: radius * 2,
+      child: Stack(
+        children: [
+          // Circle with image
+          CircleAvatar(
+            backgroundImage: AssetImage(asset),
+            radius: radius,
+            backgroundColor: Colors.transparent,
+          ),
+
+          // Overlay text
+          if (style == OverlayStyle.center)
+            Center(child: _overlayText(label, small: false))
+          else
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: _overlayText(label, small: true),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _overlayText(String s, {required bool small}) {
+    return Text(
+      s,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: small ? 12 : 16,
+        fontWeight: FontWeight.w800,
+        color: Colors.white,
+        letterSpacing: small ? 0.3 : 1.2,
+        shadows: const [
+          Shadow(offset: Offset(0, 1), blurRadius: 2, color: Colors.black54),
+        ],
+      ),
+    );
   }
 }

@@ -59,9 +59,18 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - images/question-mark.png
-    - images/light-bulb.png
-    - images/stop-sign.png
+    - images/beef.jpg
+    - images/brownies.jpg
+    - images/chicken.jpg
+    - images/cookies.jpg
+    - images/crockpot.jpg
+    - images/icecream.jpg
+    - images/maindish.jpg
+    - images/pies.jpg
+    - images/pork.jpg
+    - images/salad.jpg
+    - images/seafood.jpg
+    - images/sidedish.jpg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
