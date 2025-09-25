@@ -7,139 +7,170 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'CST2335 Lab – Login Demo',
+      debugShowCheckedModeBanner: false, //this hides the debug banner
+      title: 'Flutter Demo',
       theme: ThemeData(
+        // This is the theme of your application.
+        //
+        // TRY THIS: Try running your application with "flutter run". You'll see
+        // the application has a purple toolbar. Then, without quitting the app,
+        // try changing the seedColor in the colorScheme below to Colors.green
+        // and then invoke "hot reload" (save your changes or press the "hot
+        // reload" button in a Flutter-supported IDE, or press "r" if you used
+        // the command line to start the app).
+        //
+        // Notice that the counter didn't reset back to zero; the application
+        // state is not lost during the reload. To reset the state, use hot
+        // restart instead.
+        //
+        // This works for code too, not just values: Most code changes can be
+        // tested with just a hot reload.
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
       ),
-      home: const LoginPage(title: 'Lab: Login Page'),
+      home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
 }
 
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.title});
+class MyHomePage extends StatefulWidget {
+  const MyHomePage({super.key, required this.title});
+
+  // This widget is the home page of your application. It is stateful, meaning
+  // that it has a State object (defined below) that contains fields that affect
+  // how it looks.
+
+  // This class is the configuration for the state. It holds the values (in this
+  // case the title) provided by the parent (in this case the App widget) and
+  // used by the build method of the State. Fields in a Widget subclass are
+  // always marked "final".
+
   final String title;
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  State<MyHomePage> createState() => _MyHomePageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  // Controllers for the two TextFields:
-  late final TextEditingController _loginController;
-  late final TextEditingController _passwordController;
+class _MyHomePageState extends State<MyHomePage> {
+  int _counter = 0;
+  var isChecked = false;
+  var myFontSize = 0.0;
+  late TextEditingController _controller; //late means promise to initialize it later
 
-  // Image source & accessible label (Semantics)
-  String imageSource = "images/question-mark.png"; // initial image (Question Mark)
-  String imageLabel  = "Question mark icon";
-
+  //you're visible
   @override
   void initState() {
     super.initState();
-    _loginController = TextEditingController();
-    _passwordController = TextEditingController();
+    _controller = TextEditingController(); //doing your promise to initialize
   }
 
+  //you are being removed
   @override
   void dispose() {
-    _loginController.dispose();
-    _passwordController.dispose();
     super.dispose();
+    //free memory:
+    _controller.dispose();
   }
 
-  void _onLoginPressed() {
-    // Read what the user typed (lab requirement: get the password string on press)
-    final String pwd = _passwordController.text.trim();
 
+  void _incrementCounter() {
     setState(() {
-      // Lab logic:
-      // If "QWERTY123" -> light bulb
-      // Else if anything other than "ASDF" -> stop sign
-      // (If exactly "ASDF", keep the question mark)
-      if (pwd == "QWERTY123") {
-        imageSource = "images/light-bulb.png";
-        imageLabel  = "Light bulb icon";
-      } else if (pwd != "ASDF") {
-        imageSource = "images/stop-sign.png";
-        imageLabel  = "Stop sign icon";
-      } else {
-        imageSource = "images/question-mark.png";
-        imageLabel  = "Question mark icon";
-      }
+      // This call to setState tells the Flutter framework that something has
+      // changed in this State, which causes it to rerun the build method below
+      // so that the display can reflect the updated values. If we changed
+      // _counter without calling setState(), then the build method would not be
+      // called again, and so nothing would appear to happen.
+      _counter++;
     });
-
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // LOGIN NAME
-              TextField(
-                controller: _loginController,
-                decoration: const InputDecoration(
-                  labelText: "Login name",
-                  hintText: "Enter your login name",
-                  border: OutlineInputBorder(),
-                ),
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: 16),
+    // This method is rerun every time setState is called, for instance as done
+    // by the _incrementCounter method above.
+    //
+    // The Flutter framework has been optimized to make rerunning build methods
+    // fast, so that you can just rebuild anything that needs updating rather
+    // than having to individually change instances of widgets.
+   // return Scaffold(   //for the whole page
+     //   bottomNavigationBar: BottomNavigationBar(
+       //     onTap: (itemIndex){
+         //     if(itemIndex == 0)
+           //   {
+                //you clicked "Camera"
+             // }
+             // if(itemIndex == 1)
+             // {
+                //you clicked "Phone"
+             // }
+           // },
+           // items: [
+            //  BottomNavigationBarItem( icon: Icon(Icons.camera), label: 'Camera'  ),
+             // BottomNavigationBarItem( icon: Icon(Icons.add_a_photo  ), label: 'Phone' ),
+           // ]),
 
-              // PASSWORD (obscureText:true per lab)
-              TextField(
-                controller: _passwordController,
-                decoration: const InputDecoration(
-                  labelText: "Password",
-                  hintText: "Enter your password",
-                  border: OutlineInputBorder(),
-                ),
-                obscureText: true, // <-- required by lab
-                onSubmitted: (_) => _onLoginPressed(),
-              ),
-              const SizedBox(height: 16),
 
-              // LOGIN BUTTON
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _onLoginPressed,
-                  child: const Text("Login"),
-                ),
-              ),
-              const SizedBox(height: 24),
+        drawer:Column(
 
-              // IMAGE 300x300 with Semantics label (screen reader friendly)
-              Semantics(
-                label: imageLabel, // <- dynamically describes whichever image is shown
-                child: SizedBox(
-                  width: 300,
-                  height: 300,
-                  child: Image.asset(
-                    imageSource,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
+            children:[
+              Text("page 1", style: TextStyle(backgroundColor: Colors.white),),
+              Text("Page 2", style: TextStyle(backgroundColor: Colors.white),)
+            ]),
 
-              const SizedBox(height: 12),
-            ],
-          ),
+        appBar: AppBar(
+          actions: [
+            OutlinedButton(onPressed: (){  }, child: Image.asset("images/algonquin.jpg")),
+            OutlinedButton(onPressed: (){  }, child: Text("Exit")) ],
+
+          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+          // Here we take the value from the MyHomePage object that was created by
+          // the App.build method, and use it to set our appbar title.
+          title: Text("Put anything here"),
         ),
-      ),
+        body: Center(
+          child:
+          Padding(padding: EdgeInsets.fromLTRB(100, 0, 100, 0),
+              child:
+              Column(
+                  crossAxisAlignment:CrossAxisAlignment.start,
+
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: <Widget>[
+
+
+                    Text("BROWSE CATEGORIES", style: TextStyle(fontSize: 50.0, color: Colors.deepOrange ),),
+                    Text("Ingredient list"),
+                    Spacer(),
+                    Row(mainAxisAlignment: MainAxisAlignment.start,
+                      children: [Icon(Icons.ac_unit_sharp), Text("one stick of butter"),],),
+
+                    Row(mainAxisAlignment: MainAxisAlignment.start,
+                      children: [Icon(Icons.ac_unit_sharp), Text("sugar"),],),
+
+
+                    Row(mainAxisAlignment: MainAxisAlignment.start,
+                      children: [Icon(Icons.ac_unit_sharp), Text("flour"),],),
+
+
+                    Row(mainAxisAlignment: MainAxisAlignment.start,
+                      children: [Icon(Icons.ac_unit_sharp), Text("choicolate"),],),
+                    Spacer(),
+                    CircleAvatar(
+                        backgroundImage: AssetImage('images/algonquin.jpg'),
+                        radius:20
+                    )
+                  ])
+
+          ),
+        )
     );
+  }
+
+  void buttonClicked()
+  {
+
   }
 }
