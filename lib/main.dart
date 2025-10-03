@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+// NEW: encrypted shared prefs
+import 'package:encrypt_shared_preferences/provider.dart';
 
-void main() {
+void main() async {
+  // NEW: ensure bindings & initialize the encrypted store with a 16-char key
+  WidgetsFlutterBinding.ensureInitialized();
+  await EncryptedSharedPreferences.initialize('1234567890ABCDEF'); // 16 chars
   runApp(const MyApp());
 }
 
@@ -37,11 +42,16 @@ class _LoginPageState extends State<LoginPage> {
   String imageSource = "images/question-mark.png"; // initial image (Question Mark)
   String imageLabel  = "Question mark icon";
 
+  // NEW: keys for EncryptedSharedPreferences
+  static const _kUserKey = 'saved_username';
+  static const _kPassKey = 'saved_password';
+
   @override
   void initState() {
     super.initState();
     _loginController = TextEditingController();
     _passwordController = TextEditingController();
+    _loadSavedCredsIfAny(); // NEW
   }
 
   @override
@@ -51,15 +61,26 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _onLoginPressed() {
-    // Read what the user typed (lab requirement: get the password string on press)
-    final String pwd = _passwordController.text.trim();
+  // NEW: load creds on app start, prefill, and show SnackBar
+  Future<void> _loadSavedCredsIfAny() async {
+    final store = EncryptedSharedPreferences.getInstance();
+    final savedUser = store.getString(_kUserKey);
+    final savedPass = store.getString(_kPassKey);
 
+    if (savedUser != null && savedUser.isNotEmpty && savedPass != null && savedPass.isNotEmpty) {
+      _loginController.text = savedUser;
+      _passwordController.text = savedPass;
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Previous username & password loaded.')),
+      );
+    }
+  }
+
+  // unchanged logic for your image switching
+  void _applyPasswordImageLogic(String pwd) {
     setState(() {
-      // Lab logic:
-      // If "QWERTY123" -> light bulb
-      // Else if anything other than "ASDF" -> stop sign
-      // (If exactly "ASDF", keep the question mark)
       if (pwd == "QWERTY123") {
         imageSource = "images/light-bulb.png";
         imageLabel  = "Light bulb icon";
@@ -71,7 +92,59 @@ class _LoginPageState extends State<LoginPage> {
         imageLabel  = "Question mark icon";
       }
     });
+  }
 
+  Future<void> _onLoginPressed() async {
+    // Read current input
+    final user = _loginController.text.trim();
+    final pwd  = _passwordController.text.trim();
+
+    // keep your icon logic
+    _applyPasswordImageLogic(pwd);
+
+    // Show AlertDialog asking to save or not (REQUIRED)
+    if (!mounted) return;
+    final result = await showDialog<_SaveChoice>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text('Save login?'),
+          content: const Text('Would you like to save your username and password for next time?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, _SaveChoice.no),
+              child: const Text('No'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, _SaveChoice.yes),
+              child: const Text('Yes'),
+            ),
+          ],
+        );
+      },
+    );
+
+    final store = EncryptedSharedPreferences.getInstance();
+
+    if (result == _SaveChoice.yes) {
+      // Save both strings (REQUIRED)
+      store.setString(_kUserKey, user);
+      store.setString(_kPassKey, pwd);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login saved securely.')),
+      );
+    } else if (result == _SaveChoice.no) {
+      // Clear any existing saved data (REQUIRED)
+      store.remove(_kUserKey);
+      store.remove(_kPassKey);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Saved login cleared.')),
+      );
+    }
   }
 
   @override
@@ -99,7 +172,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 16),
 
-              // PASSWORD (obscureText:true per lab)
+              // PASSWORD
               TextField(
                 controller: _passwordController,
                 decoration: const InputDecoration(
@@ -107,7 +180,7 @@ class _LoginPageState extends State<LoginPage> {
                   hintText: "Enter your password",
                   border: OutlineInputBorder(),
                 ),
-                obscureText: true, // <-- required by lab
+                obscureText: true,
                 onSubmitted: (_) => _onLoginPressed(),
               ),
               const SizedBox(height: 16),
@@ -122,9 +195,9 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 24),
 
-              // IMAGE 300x300 with Semantics label (screen reader friendly)
+              // IMAGE 300x300 with Semantics label
               Semantics(
-                label: imageLabel, // <- dynamically describes whichever image is shown
+                label: imageLabel,
                 child: SizedBox(
                   width: 300,
                   height: 300,
@@ -134,7 +207,6 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 12),
             ],
           ),
@@ -143,3 +215,5 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 }
+
+enum _SaveChoice { yes, no }
