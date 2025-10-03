@@ -1,198 +1,226 @@
 import 'package:flutter/material.dart';
+// Encrypted SharedPreferences
+import 'package:encrypt_shared_preferences/provider.dart';
 
-void main() => runApp(const MyApp());
+void main() async {
+  // Must init before runApp when using plugins
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // IMPORTANT: key must be 16 chars for AES-128
+  await EncryptedSharedPreferences.initialize('1234567890ABCDEF');
+
+  runApp(const MyApp());
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'Layout Lab',
-      debugShowCheckedModeBanner: false,
-      home: RecipeBrowsePage(),
+    return MaterialApp(
+      title: 'CST2335 Lab – Login Demo',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+      ),
+      home: const LoginPage(title: 'Lab: Login Page'),
     );
   }
 }
 
-class RecipeBrowsePage extends StatelessWidget {
-  const RecipeBrowsePage({super.key});
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key, required this.title});
+  final String title;
 
-  static const double r = 50; // circle size
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  // Controllers for the two TextFields:
+  late final TextEditingController _loginController;
+  late final TextEditingController _passwordController;
+
+  // Image source & accessible label (Semantics)
+  String imageSource = "images/question-mark.png"; // initial image (Question Mark)
+  String imageLabel  = "Question mark icon";
+
+  // Keys for encrypted prefs
+  static const _kUserKey = 'saved_username';
+  static const _kPassKey = 'saved_password';
+
+  @override
+  void initState() {
+    super.initState();
+    _loginController = TextEditingController();
+    _passwordController = TextEditingController();
+    _loadSavedCredsIfAny(); // Preload + SnackBar (post-frame)
+  }
+
+  @override
+  void dispose() {
+    _loginController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  // Load any saved creds, prefill fields, and show SnackBar AFTER first frame
+  Future<void> _loadSavedCredsIfAny() async {
+    final store = EncryptedSharedPreferences.getInstance();
+    final savedUser = store.getString(_kUserKey);
+    final savedPass = store.getString(_kPassKey);
+
+    if (savedUser != null && savedUser.isNotEmpty &&
+        savedPass != null && savedPass.isNotEmpty) {
+      _loginController.text = savedUser;
+      _passwordController.text = savedPass;
+
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Previous username & password loaded.'),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      });
+    }
+  }
+
+  // Your existing icon-change logic, separated for clarity
+  void _applyPasswordImageLogic(String pwd) {
+    setState(() {
+      if (pwd == "QWERTY123") {
+        imageSource = "images/light-bulb.png";
+        imageLabel  = "Light bulb icon";
+      } else if (pwd != "ASDF") {
+        imageSource = "images/stop-sign.png";
+        imageLabel  = "Stop sign icon";
+      } else {
+        imageSource = "images/question-mark.png";
+        imageLabel  = "Question mark icon";
+      }
+    });
+  }
+
+  Future<void> _onLoginPressed() async {
+    final user = _loginController.text.trim();
+    final pwd  = _passwordController.text.trim();
+
+    // keep your visual logic
+    _applyPasswordImageLogic(pwd);
+
+    if (!mounted) return;
+    final choice = await showDialog<_SaveChoice>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save login?'),
+        content: const Text(
+            'Would you like to save your username and password for next time?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, _SaveChoice.no),
+            child: const Text('No'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, _SaveChoice.yes),
+            child: const Text('Yes'),
+          ),
+        ],
+      ),
+    );
+
+    final store = EncryptedSharedPreferences.getInstance();
+
+    if (choice == _SaveChoice.yes) {
+      store.setString(_kUserKey, user);
+      store.setString(_kPassKey, pwd);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login saved securely.')),
+      );
+    } else if (choice == _SaveChoice.no) {
+      store.remove(_kUserKey);
+      store.remove(_kPassKey);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Saved login cleared.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Container(
-          // PAGE-WIDE GREEN BORDER + WHITE BACKGROUND
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(
-              color: Colors.green,
-              width: 4,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // 1) Title (center)
-                _textRow(
-                  'BROWSE CATEGORIES',
-                  centered: true,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2,
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: Text(widget.title),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // LOGIN NAME
+              TextField(
+                controller: _loginController,
+                decoration: const InputDecoration(
+                  labelText: "Login name",
+                  hintText: "Enter your login name",
+                  border: OutlineInputBorder(),
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+
+              // PASSWORD (obscureText: true)
+              TextField(
+                controller: _passwordController,
+                decoration: const InputDecoration(
+                  labelText: "Password",
+                  hintText: "Enter your password",
+                  border: OutlineInputBorder(),
+                ),
+                obscureText: true,
+                onSubmitted: (_) => _onLoginPressed(),
+              ),
+              const SizedBox(height: 16),
+
+              // LOGIN BUTTON
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _onLoginPressed,
+                  child: const Text("Login"),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // IMAGE 300x300 with Semantics label (screen reader friendly)
+              Semantics(
+                label: imageLabel,
+                child: SizedBox(
+                  width: 300,
+                  height: 300,
+                  child: Image.asset(
+                    imageSource,
+                    fit: BoxFit.contain,
                   ),
                 ),
-
-                // 2) Paragraph (left)
-                _textRow(
-                  "Not sure about exactly which recipe you're looking for? "
-                      "Do a search, or dive into our most popular categories.",
-                  centered: false,
-                  style: const TextStyle(fontSize: 14, height: 1.4, color: Colors.black87),
-                ),
-
-                // 3) By Meat (center)
-                _textRow(
-                  'BY MEAT',
-                  centered: true,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1.5),
-                ),
-
-                // 4) Meat images
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    stackImageText('images/beef.jpg', 'BEEF'),
-                    const SizedBox(width: 12),
-                    stackImageText('images/chicken.jpg', 'CHICKEN'),
-                    const SizedBox(width: 12),
-                    stackImageText('images/pork.jpg', 'PORK'),
-                    const SizedBox(width: 12),
-                    stackImageText('images/seafood.jpg', 'SEAFOOD'),
-                  ],
-                ),
-
-                // 5) By Course
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 20),
-                    const Text("BY COURSE", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ImageStackText('images/maindish.jpg', 'Main Dishes'),
-                        const SizedBox(width: 12),
-                        ImageStackText('images/salad.jpg', 'Salad Recipes'),
-                        const SizedBox(width: 12),
-                        ImageStackText('images/sidedish.jpg', 'Side Dishes'),
-                        const SizedBox(width: 12),
-                        ImageStackText('images/crockpot.jpg', 'Crockpot'),
-                      ],
-                    ),
-                  ],
-                ),
-
-                // 7) By Dessert
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 10),
-                    const Text("BY DESSERT", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ImageStackText('images/icecream.jpg', 'Ice Cream'),
-                        const SizedBox(width: 12),
-                        ImageStackText('images/brownies.jpg', 'Brownies'),
-                        const SizedBox(width: 12),
-                        ImageStackText('images/pies.jpg', 'Pies'),
-                        const SizedBox(width: 12),
-                        ImageStackText('images/cookies.jpg', 'Cookies'),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+            ],
           ),
         ),
       ),
     );
   }
-
-
-
-  // ----- helpers -----
-
-  static Widget _textRow(String s, {required bool centered, TextStyle? style}) {
-    return Row(
-      mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
-      children: [
-        Flexible(
-          child: Text(
-            s,
-            textAlign: centered ? TextAlign.center : TextAlign.left,
-            style: style ?? const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
-    );
-  }
-
-  static Widget _imageRowSpaceAround({required List<Widget> children}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: children,
-    );
-  }
 }
 
-// Text in the center of image
-Widget stackImageText(String imagePath, String text) {
-  return Stack(
-    alignment: Alignment.center,
-    children: [
-      CircleAvatar(
-        backgroundImage: AssetImage(imagePath),
-        radius: 50,
-      ),
-      Text(
-        text,
-        style: TextStyle(
-            color: Colors.white, fontWeight: FontWeight.bold),
-      ),
-    ],
-  );
-}
-// widgets bottom of my images
-Widget ImageStackText(String imagePath, String text) {
-  return Column(
-    children: [
-      CircleAvatar(
-        backgroundImage: AssetImage(imagePath),
-        radius: 50,
-      ),
-      Container(
-        //color: Colors.black54,
-        width: 100,
-        padding: EdgeInsets.symmetric(vertical: 2),
-        child: Text(
-          text, textAlign: TextAlign.center,
-          style: TextStyle(
-              color: Colors.black, fontWeight: FontWeight.bold),
-        ),
-      ),
-
-    ],
-  );
-}
-
+enum _SaveChoice { yes, no }
