@@ -1,88 +1,36 @@
+import 'package:encrypt_shared_preferences/provider.dart';
 
-import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+/// Simple repository pattern for user profile data.
+/// Backed by EncryptedSharedPreferences (already initialized in main()).
+class UserRepository {
+  // Storage keys
+  static const _kFirstName = 'repo_first_name';
+  static const _kLastName  = 'repo_last_name';
+  static const _kPhone     = 'repo_phone';
+  static const _kEmail     = 'repo_email';
 
-import 'DataRepository.dart';
+  // In-memory state
+  String firstName = '';
+  String lastName  = '';
+  String phone     = '';
+  String email     = '';
 
-//StatefulWidget has variables, things can change
-class OtherPage extends StatefulWidget //is an entire page
-    {
-  @override   //abstract from parent:
-  OtherPageState createState()  => OtherPageState();
-}
-
-
-//declare what the state of the class is: setState()
-class OtherPageState extends State<OtherPage>
-{
-
-  @override
-  void initState() {
-    super.initState();
-
+  Future<void> loadData() async {
+    final store = EncryptedSharedPreferences.getInstance();
+    firstName = store.getString(_kFirstName) ?? '';
+    lastName  = store.getString(_kLastName)  ?? '';
+    phone     = store.getString(_kPhone)     ?? '';
+    email     = store.getString(_kEmail)     ?? '';
   }
 
-
-  //build function which draws our GUI
-  @override
-  Widget build(BuildContext context) {
-
-    return Scaffold(
-        appBar: AppBar(title: Text("Other Page")),
-        body: Center( child:
-        Column(mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text("Welcome ${DataRepository.firstName} to other page"),
-              FilledButton(onPressed: () {
-
-                Navigator.pop(context); //removed this page
-
-              }, child: Text("Go back to first page")),
-
-              ElevatedButton(onPressed: () async{
-                //async, takes time to verify
-                var itCan =  await canLaunch("http://www.algonquincollege.com");
-                if(itCan)
-                  launch("http://www.algonquincollege.com");
-                else
-                  showDialog(context: context,
-                      builder: (context) => AlertDialog(
-                          title:Text("can't launch http")));
-
-              } , child:Text("Launch web page") ),
-
-
-
-
-
-              ElevatedButton(onPressed: () async {
-                //can throw parsing exception
-                var URI = Uri.parse("tel://613-727-4723");
-
-                launchUrl(URI);
-
-              } , child:Text("Launch phone dialer") ),
-
-
-
-
-
-
-              ElevatedButton(onPressed: () {
-                launch("mailto://help@algonquincollege.com");
-              } , child:Text("Launch email program") ),
-
-
-
-
-
-
-              ElevatedButton(onPressed: () {
-                launch("sms://613-727-4723");
-              } , child:Text("Launch sms") )
-            ])
-        )
-
-    );
+  Future<void> saveData() async {
+    final store = EncryptedSharedPreferences.getInstance();
+    store.setString(_kFirstName, firstName);
+    store.setString(_kLastName,  lastName);
+    store.setString(_kPhone,     phone);
+    store.setString(_kEmail,     email);
   }
 }
+
+// Single shared instance for the app.
+final userRepo = UserRepository();

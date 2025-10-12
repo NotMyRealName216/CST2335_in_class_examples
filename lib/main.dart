@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
-// Encrypted SharedPreferences
 import 'package:encrypt_shared_preferences/provider.dart';
 
+import 'DataRepository.dart';
+import 'OtherPage.dart';
+
 void main() async {
-  // Must init before runApp when using plugins
   WidgetsFlutterBinding.ensureInitialized();
 
-  // IMPORTANT: key must be 16 chars for AES-128
+  // IMPORTANT: 16-char key for AES-128
   await EncryptedSharedPreferences.initialize('1234567890ABCDEF');
+
+  // Preload repository so ProfilePage can prefill immediately
+  await userRepo.loadData();
 
   runApp(const MyApp());
 }
@@ -37,15 +41,14 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  // Controllers for the two TextFields:
   late final TextEditingController _loginController;
   late final TextEditingController _passwordController;
 
-  // Image source & accessible label (Semantics)
-  String imageSource = "images/question-mark.png"; // initial image (Question Mark)
+  // Image logic kept from your original page
+  String imageSource = "images/question-mark.png";
   String imageLabel  = "Question mark icon";
 
-  // Keys for encrypted prefs
+  // Keys for saved creds (separate from repository)
   static const _kUserKey = 'saved_username';
   static const _kPassKey = 'saved_password';
 
@@ -54,7 +57,7 @@ class _LoginPageState extends State<LoginPage> {
     super.initState();
     _loginController = TextEditingController();
     _passwordController = TextEditingController();
-    _loadSavedCredsIfAny(); // Preload + SnackBar (post-frame)
+    _loadSavedCredsIfAny();
   }
 
   @override
@@ -64,7 +67,6 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // Load any saved creds, prefill fields, and show SnackBar AFTER first frame
   Future<void> _loadSavedCredsIfAny() async {
     final store = EncryptedSharedPreferences.getInstance();
     final savedUser = store.getString(_kUserKey);
@@ -90,7 +92,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // Your existing icon-change logic, separated for clarity
   void _applyPasswordImageLogic(String pwd) {
     setState(() {
       if (pwd == "QWERTY123") {
@@ -110,25 +111,29 @@ class _LoginPageState extends State<LoginPage> {
     final user = _loginController.text.trim();
     final pwd  = _passwordController.text.trim();
 
-    // keep your visual logic
     _applyPasswordImageLogic(pwd);
 
+    // Demo rule for lab: "ASDF" is correct password
+    final isPasswordCorrect = (pwd == "ASDF");
+
+    if (!isPasswordCorrect) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid password. Try "ASDF" for the lab demo.')),
+      );
+      return;
+    }
+
+    // Ask to save credentials (same behaviour you had)
     if (!mounted) return;
     final choice = await showDialog<_SaveChoice>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Save login?'),
-        content: const Text(
-            'Would you like to save your username and password for next time?'),
+        content: const Text('Would you like to save your username and password for next time?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, _SaveChoice.no),
-            child: const Text('No'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, _SaveChoice.yes),
-            child: const Text('Yes'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, _SaveChoice.no),  child: const Text('No')),
+          TextButton(onPressed: () => Navigator.pop(ctx, _SaveChoice.yes), child: const Text('Yes')),
         ],
       ),
     );
@@ -138,20 +143,26 @@ class _LoginPageState extends State<LoginPage> {
     if (choice == _SaveChoice.yes) {
       store.setString(_kUserKey, user);
       store.setString(_kPassKey, pwd);
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login saved securely.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Login saved securely.')),
+        );
+      }
     } else if (choice == _SaveChoice.no) {
       store.remove(_kUserKey);
       store.remove(_kPassKey);
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saved login cleared.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Saved login cleared.')),
+        );
+      }
     }
+
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ProfilePage(loginName: user)),
+    );
   }
 
   @override
@@ -167,7 +178,6 @@ class _LoginPageState extends State<LoginPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // LOGIN NAME
               TextField(
                 controller: _loginController,
                 decoration: const InputDecoration(
@@ -179,7 +189,6 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 16),
 
-              // PASSWORD (obscureText: true)
               TextField(
                 controller: _passwordController,
                 decoration: const InputDecoration(
@@ -192,7 +201,6 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 16),
 
-              // LOGIN BUTTON
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -202,16 +210,12 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 24),
 
-              // IMAGE 300x300 with Semantics label (screen reader friendly)
               Semantics(
                 label: imageLabel,
                 child: SizedBox(
                   width: 300,
                   height: 300,
-                  child: Image.asset(
-                    imageSource,
-                    fit: BoxFit.contain,
-                  ),
+                  child: Image.asset(imageSource, fit: BoxFit.contain),
                 ),
               ),
               const SizedBox(height: 12),
