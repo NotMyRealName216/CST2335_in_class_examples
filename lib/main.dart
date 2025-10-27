@@ -1,18 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:encrypt_shared_preferences/provider.dart';
 
-import 'DataRepository.dart';
-import 'OtherPage.dart';
-
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  // IMPORTANT: 16-char key for AES-128
-  await EncryptedSharedPreferences.initialize('1234567890ABCDEF');
-
-  // Preload repository so ProfilePage can prefill immediately
-  await userRepo.loadData();
-
+void main() {
   runApp(const MyApp());
 }
 
@@ -22,203 +10,186 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'CST2335 Lab – Login Demo',
+      title: 'Shopping List – Week 6',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const LoginPage(title: 'Lab: Login Page'),
+      home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
 }
 
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.title});
+class MyHomePage extends StatefulWidget {
+  const MyHomePage({super.key, required this.title});
   final String title;
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  State<MyHomePage> createState() => _MyHomePageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  late final TextEditingController _loginController;
-  late final TextEditingController _passwordController;
+class ShoppingItem {
+  final String name;
+  final int qty;
+  ShoppingItem(this.name, this.qty);
+}
 
-  // Image logic kept from your original page
-  String imageSource = "images/question-mark.png";
-  String imageLabel  = "Question mark icon";
+class _MyHomePageState extends State<MyHomePage> {
+  final List<ShoppingItem> _items = [];
 
-  // Keys for saved creds (separate from repository)
-  static const _kUserKey = 'saved_username';
-  static const _kPassKey = 'saved_password';
+  late final TextEditingController _itemController;
+  late final TextEditingController _qtyController;
+
+  // Controls whether we force-show the empty message (even if _items had stuff)
+  bool _showEmptyMessage = false;
 
   @override
   void initState() {
     super.initState();
-    _loginController = TextEditingController();
-    _passwordController = TextEditingController();
-    _loadSavedCredsIfAny();
+    _itemController = TextEditingController();
+    _qtyController = TextEditingController();
   }
 
   @override
   void dispose() {
-    _loginController.dispose();
-    _passwordController.dispose();
+    _itemController.dispose();
+    _qtyController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadSavedCredsIfAny() async {
-    final store = EncryptedSharedPreferences.getInstance();
-    final savedUser = store.getString(_kUserKey);
-    final savedPass = store.getString(_kPassKey);
+  void _addItem() {
+    final name = _itemController.text.trim();
+    final qtyText = _qtyController.text.trim();
 
-    if (savedUser != null && savedUser.isNotEmpty &&
-        savedPass != null && savedPass.isNotEmpty) {
-      _loginController.text = savedUser;
-      _passwordController.text = savedPass;
-
-      if (!mounted) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final messenger = ScaffoldMessenger.of(context);
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Previous username & password loaded.'),
-            duration: Duration(seconds: 3),
-          ),
-        );
+    // If quantity is null/blank or 0 -> clear list and show empty message
+    final parsed = int.tryParse(qtyText.isEmpty ? '0' : qtyText) ?? 0;
+    if (parsed <= 0) {
+      setState(() {
+        _items.clear();
+        _showEmptyMessage = true;
+        _itemController.clear();
+        _qtyController.clear();
       });
+      return;
     }
-  }
 
-  void _applyPasswordImageLogic(String pwd) {
-    setState(() {
-      if (pwd == "QWERTY123") {
-        imageSource = "images/light-bulb.png";
-        imageLabel  = "Light bulb icon";
-      } else if (pwd != "ASDF") {
-        imageSource = "images/stop-sign.png";
-        imageLabel  = "Stop sign icon";
-      } else {
-        imageSource = "images/question-mark.png";
-        imageLabel  = "Question mark icon";
-      }
-    });
-  }
-
-  Future<void> _onLoginPressed() async {
-    final user = _loginController.text.trim();
-    final pwd  = _passwordController.text.trim();
-
-    _applyPasswordImageLogic(pwd);
-
-    // Demo rule for lab: "ASDF" is correct password
-    final isPasswordCorrect = (pwd == "ASDF");
-
-    if (!isPasswordCorrect) {
-      if (!mounted) return;
+    // If quantity is valid but no item name, just nudge the user (don’t change empty state)
+    if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid password. Try "ASDF" for the lab demo.')),
+        const SnackBar(content: Text('Please enter an item name.')),
       );
       return;
     }
 
-    // Ask to save credentials (same behaviour you had)
-    if (!mounted) return;
-    final choice = await showDialog<_SaveChoice>(
+    // Valid add: hide empty message and append
+    setState(() {
+      _showEmptyMessage = false;
+      _items.add(ShoppingItem(name, parsed));
+      _itemController.clear();
+      _qtyController.clear();
+    });
+  }
+
+  Future<void> _confirmDelete(int index) async {
+    final shouldDelete = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Save login?'),
-        content: const Text('Would you like to save your username and password for next time?'),
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this?'),
+        content: Text('Remove "${_items[index].name}" from the list?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, _SaveChoice.no),  child: const Text('No')),
-          TextButton(onPressed: () => Navigator.pop(ctx, _SaveChoice.yes), child: const Text('Yes')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yes')),
         ],
       ),
     );
-
-    final store = EncryptedSharedPreferences.getInstance();
-
-    if (choice == _SaveChoice.yes) {
-      store.setString(_kUserKey, user);
-      store.setString(_kPassKey, pwd);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login saved securely.')),
-        );
-      }
-    } else if (choice == _SaveChoice.no) {
-      store.remove(_kUserKey);
-      store.remove(_kPassKey);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Saved login cleared.')),
-        );
-      }
+    if (shouldDelete == true) {
+      setState(() {
+        _items.removeAt(index);
+        // If user deletes the last item, show the empty message naturally
+        if (_items.isEmpty) _showEmptyMessage = true;
+      });
     }
-
-    if (!mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => ProfilePage(loginName: user)),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final showEmpty = _showEmptyMessage || _items.isEmpty;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: Text(widget.title),
       ),
       body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                controller: _loginController,
-                decoration: const InputDecoration(
-                  labelText: "Login name",
-                  hintText: "Enter your login name",
-                  border: OutlineInputBorder(),
+              // Input row
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: TextField(
+                        controller: _itemController,
+                        decoration: const InputDecoration(
+                          hintText: 'Type the item here',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      flex: 4,
+                      child: TextField(
+                        controller: _qtyController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          hintText: 'Type the quantity here',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    FilledButton.tonal(
+                      onPressed: _addItem,
+                      child: const Text('Click here'),
+                    ),
+                  ],
                 ),
-                textInputAction: TextInputAction.next,
               ),
-              const SizedBox(height: 16),
 
-              TextField(
-                controller: _passwordController,
-                decoration: const InputDecoration(
-                  labelText: "Password",
-                  hintText: "Enter your password",
-                  border: OutlineInputBorder(),
+              // List or empty message
+              Expanded(
+                child: showEmpty
+                    ? const Center(
+                  child: Text(
+                    'There are no items in the list',
+                    style: TextStyle(fontSize: 16),
+                  ),
+                )
+                    : ListView.builder(
+                  itemCount: _items.length,
+                  itemBuilder: (context, index) {
+                    final item = _items[index];
+                    return GestureDetector(
+                      onLongPress: () => _confirmDelete(index),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Center(
+                          child: Text(
+                            '${index + 1}: ${item.name}  quantity: ${item.qty}',
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                obscureText: true,
-                onSubmitted: (_) => _onLoginPressed(),
               ),
-              const SizedBox(height: 16),
-
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _onLoginPressed,
-                  child: const Text("Login"),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              Semantics(
-                label: imageLabel,
-                child: SizedBox(
-                  width: 300,
-                  height: 300,
-                  child: Image.asset(imageSource, fit: BoxFit.contain),
-                ),
-              ),
-              const SizedBox(height: 12),
             ],
           ),
         ),
@@ -226,5 +197,3 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 }
-
-enum _SaveChoice { yes, no }
