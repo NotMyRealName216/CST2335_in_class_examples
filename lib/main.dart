@@ -1,197 +1,151 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+import 'package:sqflite/sqflite.dart';
 
-void main() {
+import 'db/app_database.dart';
+import 'db/shopping_item_dao.dart';
+import 'models/shopping_item.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Use the web database factory when running in a browser
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
+
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Shopping List – Week 6',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      title: 'Week8 Shopping List',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true),
+      home: const ShoppingPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-  final String title;
-
+class ShoppingPage extends StatefulWidget {
+  const ShoppingPage({super.key});
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<ShoppingPage> createState() => _ShoppingPageState();
 }
 
-class ShoppingItem {
-  final String name;
-  final int qty;
-  ShoppingItem(this.name, this.qty);
-}
+class _ShoppingPageState extends State<ShoppingPage> {
+  late AppDatabase _db;
+  late ShoppingItemDao _dao;
 
-class _MyHomePageState extends State<MyHomePage> {
+  final _nameCtrl = TextEditingController();
+  final _qtyCtrl = TextEditingController();
+
   final List<ShoppingItem> _items = [];
-
-  late final TextEditingController _itemController;
-  late final TextEditingController _qtyController;
-
-  // Controls whether we force-show the empty message (even if _items had stuff)
-  bool _showEmptyMessage = false;
 
   @override
   void initState() {
     super.initState();
-    _itemController = TextEditingController();
-    _qtyController = TextEditingController();
+    _openDbAndLoad();
   }
 
-  @override
-  void dispose() {
-    _itemController.dispose();
-    _qtyController.dispose();
-    super.dispose();
-  }
+  Future<void> _openDbAndLoad() async {
+    _db = await $FloorAppDatabase.databaseBuilder('shopping.db').build();
+    _dao = _db.shoppingItemDao;
 
-  void _addItem() {
-    final name = _itemController.text.trim();
-    final qtyText = _qtyController.text.trim();
-
-    // If quantity is null/blank or 0 -> clear list and show empty message
-    final parsed = int.tryParse(qtyText.isEmpty ? '0' : qtyText) ?? 0;
-    if (parsed <= 0) {
-      setState(() {
-        _items.clear();
-        _showEmptyMessage = true;
-        _itemController.clear();
-        _qtyController.clear();
-      });
-      return;
-    }
-
-    // If quantity is valid but no item name, just nudge the user (don’t change empty state)
-    if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter an item name.')),
-      );
-      return;
-    }
-
-    // Valid add: hide empty message and append
+    final list = await _dao.findAll();
     setState(() {
-      _showEmptyMessage = false;
-      _items.add(ShoppingItem(name, parsed));
-      _itemController.clear();
-      _qtyController.clear();
+      _items
+        ..clear()
+        ..addAll(list);
+      // bump ID if db has higher ids
+      for (final it in list) {
+        if (it.id >= ShoppingItem.ID) ShoppingItem.ID = it.id + 1;
+      }
     });
   }
 
-  Future<void> _confirmDelete(int index) async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this?'),
-        content: Text('Remove "${_items[index].name}" from the list?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yes')),
-        ],
-      ),
-    );
-    if (shouldDelete == true) {
-      setState(() {
-        _items.removeAt(index);
-        // If user deletes the last item, show the empty message naturally
-        if (_items.isEmpty) _showEmptyMessage = true;
-      });
-    }
+  Future<void> _addItem() async {
+    final name = _nameCtrl.text.trim();
+    final qty = int.tryParse(_qtyCtrl.text.trim());
+    if (name.isEmpty || qty == null || qty <= 0) return;
+
+    final item = ShoppingItem(ShoppingItem.ID++, name, qty);
+    await _dao.insertItem(item);
+    setState(() => _items.add(item));
+    _nameCtrl.clear();
+    _qtyCtrl.clear();
+  }
+
+  Future<void> _deleteItem(ShoppingItem item) async {
+    await _dao.deleteItem(item);
+    setState(() => _items.removeWhere((e) => e.id == item.id));
   }
 
   @override
   Widget build(BuildContext context) {
-    final showEmpty = _showEmptyMessage || _items.isEmpty;
-
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Input row
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: TextField(
-                        controller: _itemController,
-                        decoration: const InputDecoration(
-                          hintText: 'Type the item here',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      flex: 4,
-                      child: TextField(
-                        controller: _qtyController,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          hintText: 'Type the quantity here',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    FilledButton.tonal(
-                      onPressed: _addItem,
-                      child: const Text('Click here'),
-                    ),
-                  ],
-                ),
-              ),
-
-              // List or empty message
+      appBar: AppBar(title: const Text('Shopping List (Week8 + Floor)')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(children: [
               Expanded(
-                child: showEmpty
-                    ? const Center(
-                  child: Text(
-                    'There are no items in the list',
-                    style: TextStyle(fontSize: 16),
-                  ),
-                )
-                    : ListView.builder(
-                  itemCount: _items.length,
-                  itemBuilder: (context, index) {
-                    final item = _items[index];
-                    return GestureDetector(
-                      onLongPress: () => _confirmDelete(index),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Center(
-                          child: Text(
-                            '${index + 1}: ${item.name}  quantity: ${item.qty}',
-                            style: const TextStyle(fontSize: 16),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                flex: 3,
+                child: TextField(
+                  controller: _nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Item name'),
                 ),
               ),
-            ],
-          ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _qtyCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Qty'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton(onPressed: _addItem, child: const Text('Add')),
+            ]),
+            const SizedBox(height: 12),
+            Expanded(
+              child: _items.isEmpty
+                  ? const Center(child: Text('There are no items in the list'))
+                  : ListView.builder(
+                itemCount: _items.length,
+                itemBuilder: (ctx, i) {
+                  final it = _items[i];
+                  return ListTile(
+                    title: Text('${i + 1}. ${it.name}'),
+                    trailing: Text('${it.qty}'),
+                    onLongPress: () async {
+                      final yes = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                          title: const Text('Delete item?'),
+                          content: Text('Remove "${it.name}"?'),
+                          actions: [
+                            TextButton(
+                                onPressed: () => Navigator.pop(c, false),
+                                child: const Text('No')),
+                            TextButton(
+                                onPressed: () => Navigator.pop(c, true),
+                                child: const Text('Yes')),
+                          ],
+                        ),
+                      );
+                      if (yes == true) _deleteItem(it);
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

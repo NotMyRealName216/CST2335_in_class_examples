@@ -32,6 +32,14 @@
   <title>in_class_examples</title>
   <link rel="manifest" href="manifest.json">
 </head>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('flutter-first-frame', function () {
+      navigator.serviceWorker.register('sqflite_sw.js');
+    });
+  }
+</script>
+
 <body>
   <script src="flutter_bootstrap.js" async></script>
 </body>
